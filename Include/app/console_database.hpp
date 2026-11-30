@@ -6,8 +6,10 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
+#include <utility> //для функции std::forward
 #include <vector>
+#include <limits>
+#include <type_traits>
 
 #include <database/database.hpp>
 
@@ -16,14 +18,9 @@ enum class Command
     CreateTable = 1,
     Add,
     Delete,
-    Update,
-    IsUser,
-    PrintUsers,
-    GetUser,
-    AddMassive,
-    SearchName,
-    PrintPageName,
-    PrintPageAge,
+    MarkBought,
+    PrintProducts,
+    GetProduct,
     Exit = -1,
     Unknown = 100
 };
@@ -52,13 +49,21 @@ public:
     {
         T value{};
         *_output << prompt;
-        if (!(*_input >> value))
-            throw std::ios_base::failure(std::string(errorMessage));
+        if constexpr (std::is_same_v<T, std::string>)
+        {
+            std::getline(*_input >> std::ws, value);
+        }
+        else {
+            if (!(*_input >> value)) {
+                throw std::ios_base::failure(std::string(errorMessage));
+            }
+            _input->ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        }
         return value;
     }
 
     template <typename... Values>
-    void write(Values &&...values)
+    void write(Values &&...values) //rvalue reference = «передай мне данные максимально эффективно, без лишнего копирования»
     {
         ((*_output << std::forward<Values>(values)), ...);
     }

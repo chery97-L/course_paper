@@ -5,10 +5,11 @@
 namespace DataCore
 {
 
-    struct User
+    struct Product
     {
         int id;
         std::string name;
-        int age;
+        int quantity;
+        bool is_bought;
     };
 };

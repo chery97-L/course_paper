@@ -1,34 +1,40 @@
-#include <algorithm>
-#include <cctype>
-#include <ranges>
+#include <algorithm> // std::tolower
+#include <cctype>    // для std::tolower
+#include <iostream>
 #include <string>
 #include <unordered_map>
 
 #include <app/console_database.hpp>
 
+//анонимное пространство имен
 namespace
 {
+    // Insensitive Equals (Сравнение без учета регистра)
+    bool iequals(std::string_view str1, std::string_view str2)
+    {
+        // 1. Если длины разные, строки точно не равны
+        if (str1.size() != str2.size())
+            return false;
 
-bool iequals(std::string_view lhs, std::string_view rhs)
-{
-    return std::ranges::equal(lhs, rhs, [](unsigned char left, unsigned char right)
-                              { return std::tolower(left) == std::tolower(right); });
-}
+        // 2. Сравниваем посимвольно
+        for (size_t i = 0; i < str1.size(); ++i)
+        {
+            if (std::tolower(static_cast<unsigned char>(str1[i])) !=
+                std::tolower(static_cast<unsigned char>(str2[i])))
+                return false;
+        }
+        return true;
+    }
 
-const std::unordered_map<std::string, Command> commandMap = {
-    {"createtable", Command::CreateTable}, {"1", Command::CreateTable},
-    {"add", Command::Add}, {"2", Command::Add},
-    {"delete", Command::Delete}, {"3", Command::Delete},
-    {"update", Command::Update}, {"4", Command::Update},
-    {"isuser", Command::IsUser}, {"5", Command::IsUser},
-    {"printusers", Command::PrintUsers}, {"6", Command::PrintUsers},
-    {"getuser", Command::GetUser}, {"7", Command::GetUser},
-    {"addusersmassive", Command::AddMassive}, {"8", Command::AddMassive},
-    {"searchusersname", Command::SearchName}, {"9", Command::SearchName},
-    {"printusrpagename", Command::PrintPageName}, {"10", Command::PrintPageName},
-    {"printusrpageage", Command::PrintPageAge}, {"11", Command::PrintPageAge},
-    {"exit", Command::Exit}, {"-1", Command::Exit}};
-
+    const std::unordered_map<std::string, Command> commandMap = {
+        {"createtable", Command::CreateTable}, {"1", Command::CreateTable},
+        {"add", Command::Add},                 {"2", Command::Add},
+        {"delete", Command::Delete},           {"3", Command::Delete},
+        {"markbought", Command::MarkBought},   {"4", Command::MarkBought},
+        {"printproducts", Command::PrintProducts}, {"5", Command::PrintProducts},
+        {"getproduct", Command::GetProduct},   {"6", Command::GetProduct},
+        {"exit", Command::Exit},               {"-1", Command::Exit}
+    };
 } // namespace
 
 Command CommandParser::parse(std::string_view request) const
@@ -37,7 +43,7 @@ Command CommandParser::parse(std::string_view request) const
     if (it != commandMap.end())
         return it->second;
 
-    for (const auto &[key, command] : commandMap)
+    for (const auto& [key, command] : commandMap)
     {
         if (iequals(request, key))
             return command;
@@ -46,7 +52,7 @@ Command CommandParser::parse(std::string_view request) const
     return Command::Unknown;
 }
 
-ConsoleIO::ConsoleIO(std::istream &input, std::ostream &output) noexcept
+ConsoleIO::ConsoleIO(std::istream& input, std::ostream& output) noexcept
     : _input(&input), _output(&output)
 {
 }
@@ -58,118 +64,86 @@ ConsoleIO::ConsoleIO() noexcept : ConsoleIO(std::cin, std::cout)
 std::string ConsoleIO::readCommand()
 {
     printInstruction();
-    return readValue<std::string>("\033[32m\033[1mInput command request: \033[0m",
-                                  "Incorrect input format");
+    return readValue<std::string>("\033[32m\033[1mВведите команду: \033[0m",
+        "Ошибка ввода команды");
 }
 
 void ConsoleIO::printInstruction()
 {
-    writeLine("\033[32m**************************************************************************************************\033[0m");
-    writeLine("1.) Input \033[31m\"createtable\"\033[0m or \033[31m\"CREATETABLE\"\033[0m or \033[31m\"1\"\033[0m for \033[33mCreate Table\033[0m ");
-    writeLine("2.) Input \033[31m\"add\"\033[0m or \033[31m\"ADD\"\033[0m or \033[31m\"2\"\033[0m for \033[33m addUser\033[0m ");
-    writeLine("3.) Input \033[31m\"delete\"\033[0m or \033[31m\"DELETE\"\033[0m or \033[31m\"3\"\033[0m for \033[33m delete User\033[0m ");
-    writeLine("4.) Input \033[31m\"update\"\033[0m or \033[31m\"UPDATE\"\033[0m or \033[31m\"4\"\033[0m for \033[33m update User Age\033[0m ");
-    writeLine("5.) Input \033[31m\"isUser\"\033[0m or \033[31m\"ISUSER\"\033[0m or \033[31m\"5\"\033[0m for \033[33m is User Exists\033[0m ");
-    writeLine("6.) Input \033[31m\"printUsers\"\033[0m or \033[31m\"PRINTUSERS\"\033[0m or \033[31m\"6\"\033[0m for \033[33m print All Users\033[0m ");
-    writeLine("7.) Input \033[31m\"getUser\"\033[0m or \033[31m\"GETUSER\"\033[0m or \033[31m\"7\"\033[0m for \033[33m get User ById\033[0m ");
-    writeLine("8.) Input \033[31m\"addUsersMassive\"\033[0m or \033[31m\"ADDUSERSMASSIVE\"\033[0m or \033[31m\"8\"\033[0m for \033[33m add Users Massive\033[0m ");
-    writeLine("9.) Input \033[31m\"searchUsersName\"\033[0m or \033[31m\"SEARCHUSERSNAME\"\033[0m or \033[31m\"9\"\033[0m for \033[33m search Users by Name\033[0m ");
-    writeLine("10.) Input \033[31m\"printUsrPageName\"\033[0m or \033[31m\"PRINTUSRPAGENAME\"\033[0m or \033[31m\"10\"\033[0m for \033[33m print Users Paged Name\033[0m ");
-    writeLine("11.) Input \033[31m\"printUsrPageAge\"\033[0m or \033[31m\"PRINTUSRPAGEAGE\"\033[0m or \033[31m\"11\"\033[0m for \033[33m print Users Paged Age\033[0m ");
-    writeLine("\n-1.) Input \033[31m\"exit\"\033[0m or \033[31m\"EXIT\"\033[0m or \033[31m\"-1\"\033[0m for \033[33m Exit out dataBase\033[0m ");
-    writeLine("\033[32m**************************************************************************************************\033[0m");
+    writeLine("\033[32m**********************************************************\033[0m");
+    writeLine("1.) \033[31m\"createtable\"\033[0m или \033[31m\"1\"\033[0m - Создать таблицу");
+    writeLine("2.) \033[31m\"add\"\033[0m         или \033[31m\"2\"\033[0m - Добавить товар");
+    writeLine("3.) \033[31m\"delete\"\033[0m      или \033[31m\"3\"\033[0m - Удалить товар по ID");
+    writeLine("4.) \033[31m\"markbought\"\033[0m  или \033[31m\"4\"\033[0m - Отметить куплено/не куплено");
+    writeLine("5.) \033[31m\"printproducts\"\033[0m или \033[31m\"5\"\033[0m - Показать весь список");
+    writeLine("6.) \033[31m\"getproduct\"\033[0m  или \033[31m\"6\"\033[0m - Найти товар по ID");
+    writeLine("-1.) \033[31m\"exit\"\033[0m       или \033[31m\"-1\"\033[0m - Выйти из программы");
+    writeLine("\033[32m**********************************************************\033[0m");
 }
 
-void DatabaseCommandHandler::execute(Command command, DataCore::IDatabase &db, ConsoleIO &console) const
+void DatabaseCommandHandler::execute(Command command, DataCore::IDatabase& db, ConsoleIO& console) const
 {
     switch (command)
     {
     case Command::CreateTable:
-        db.createSQLTabble();
+        db.createSQLTabble(); // Обратите внимание: с двумя 'b' (как в вашем .hpp)
         break;
+
     case Command::Add:
     {
-        const auto name = console.readValue<std::string>("Enter your name and age:", "Incorrect input your name and age");
-        const auto age = console.readValue<int>("", "Incorrect input your name and age");
-        const long long newId = db.addUser(name, age);
-        console.writeLine("The system has registered you under number:", newId);
+        const auto name = console.readValue<std::string>("Введите название товара: ", "Ошибка ввода названия");
+        const auto quantity = console.readValue<int>("Введите количество: ", "Ошибка ввода количества");
+        const long long newId = db.addProduct(name, quantity);
+        console.writeLine("\033[32m[Успех] Товар добавлен. ID: \033[0m", newId);
         break;
     }
-    case Command::Delete:
+
+    case Command::Delete: // <--- ВОТ ОН, ВОССТАНОВЛЕННЫЙ БЛОК
     {
-        const int id = console.readValue<int>("Enter ID to delete:", "Incorrect input ID to delete");
-        db.deleteUser(id);
+        const int id = console.readValue<int>("Введите ID товара для удаления: ", "Ошибка ввода ID");
+        db.deleteProduct(id);
         break;
     }
-    case Command::Update:
+
+    case Command::MarkBought:
     {
-        const auto name = console.readValue<std::string>("Enter your username and new age:", "Incorrect username or new age");
-        const auto age = console.readValue<int>("", "Incorrect username or new age");
-        db.updateUserAge(name, age);
+        const int id = console.readValue<int>("Введите ID товара: ", "Ошибка ввода ID");
+        const int status = console.readValue<int>("Введите статус (1 - куплено, 0 - не куплено): ", "Ошибка ввода статуса");
+
+        db.markAsBought(id, status == 1);
         break;
     }
-    case Command::IsUser:
-    {
-        const auto name = console.readValue<std::string>("Enter a name to verify:", "Incorrect name to verify");
-        if (db.isUserExists(name))
-            console.writeLine("User [", name, "] is in the database.");
-        else
-            console.writeLine("User [", name, "] not found.");
+
+    case Command::PrintProducts:
+        db.printAllProducts();
         break;
-    }
-    case Command::PrintUsers:
-        db.printAllUsers();
-        break;
-    case Command::GetUser:
+
+    case Command::GetProduct:
     {
-        const int id = console.readValue<int>("Enter a id for get User:", "Incorrect id for get User");
-        const auto user = db.getUserById(id);
-        if (user.has_value())
-            console.writeLine("[Found] ID: ", id, " | Name: ", user->first, " | Age: ", user->second);
-        else
-            console.writeLine("[Error] User with ID ", id, " not found.");
-        break;
-    }
-    case Command::AddMassive:
-    {
-        const int count = console.readValue<int>("Enter how many users you want to add: ", "Incorrect quantity users");
-        if (count < 0)
-            throw std::ios_base::failure("Incorrect quantity users");
-        std::vector<std::pair<std::string, int>> users;
-        users.reserve(static_cast<std::size_t>(count));
-        for (int i = 0; i < count; ++i)
+        const int id = console.readValue<int>("Введите ID товара для поиска: ", "Ошибка ввода ID");
+        const auto product = db.getProductById(id);
+
+        if (product.has_value())
         {
-            const auto name = console.readValue<std::string>("Enter name and age (left " + std::to_string(count - i) + "): ",
-                                                             "Incorrect input your name and age");
-            const auto age = console.readValue<int>("", "Incorrect input your name and age");
-            users.emplace_back(name, age);
+            std::string status = product->is_bought ? "Куплено" : "Не куплено";
+            console.writeLine("[Найдено] ID: ", product->id,
+                " | Название: ", product->name,
+                " | Кол-во: ", product->quantity,
+                " | Статус: ", status);
         }
-        db.addUsersMassive(users);
-        break;
-    }
-    case Command::SearchName:
-    {
-        const auto query = console.readValue<std::string>("Enter part of the name to search:", "Incorrect part of the name to search");
-        db.searchUsersAdvanced(query, [&console](const DataCore::User &user)
-                               { console.writeLine("ID: ", user.id, " | Name: ", user.name, " | Age: ", user.age); });
-        break;
-    }
-    case Command::PrintPageName:
-    case Command::PrintPageAge:
-    {
-        const int size = console.readValue<int>("How many people are on the page?", "Incorrect page size");
-        const int page = console.readValue<int>("Which page should I open?", "Incorrect page number");
-        if (command == Command::PrintPageName)
-            db.printUsersPagedName(size, page);
         else
-            db.printUsersPagedAge(size, page);
+        {
+            console.writeLine("\033[31m[Ошибка] Товар с ID \033[0m", id, " не найден.");
+        }
         break;
     }
+
     case Command::Exit:
-        console.writeLine("Exiting the program...");
+        console.writeLine("Выход из программы...");
         break;
+
     default:
-        console.writeLine("The command is not recognized or has not yet been implemented.");
+        console.writeLine("\033[31mКоманда не распознана.\033[0m");
         break;
     }
 }

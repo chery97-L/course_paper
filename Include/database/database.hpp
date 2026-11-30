@@ -1,15 +1,12 @@
 #pragma once
 
-#include <sqlite3.h>
-#include <functional>
-#include <optional>
+#include "sqlite3.h"
+#include <optional> //для функции поиска товара: товар может быть найден, а может нет
 #include <stdexcept>
 #include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
+#include <string_view> //не копирует текст в память, а просто «смотрит» на него. Экономия ресурсов при передаче имени товара в функцию
 
-#include <database/user.hpp>
+#include <database/product.hpp>
 
 namespace DataCore
 {
@@ -17,9 +14,10 @@ namespace DataCore
     class ExceptDataBase : public std::runtime_error
     {
     public:
-        explicit ExceptDataBase(std::string_view message) : std::runtime_error(std::string(message)) {}
+        explicit ExceptDataBase(std::string_view message) : std::runtime_error(std::string(message)) {} //конструктор, при создании ошибки
     };
 
+    //открытие и закрытие бд
     class SQLiteConnection
     {
     private:
@@ -29,29 +27,33 @@ namespace DataCore
         explicit SQLiteConnection(std::string_view fileName);
         ~SQLiteConnection();
 
+        //запрет на копирование
         SQLiteConnection(const SQLiteConnection &) = delete;
         SQLiteConnection &operator=(const SQLiteConnection &) = delete;
 
+        //оператор приведения типа
         operator sqlite3 *() const noexcept { return _handle; }
     };
 
+    //Интерфейс. Контракт. «любая бд, ~ая хочет работать в этой программе, обязана уметь делать следующее..."
+    //«Тот, кто унаследует этот интерфейс, ОБЯЗАН написать код для этой функции»
     class IDatabase
     {
     public:
         virtual ~IDatabase() = default;
 
+        // Создать таблицу при запуске
         virtual void createSQLTabble() = 0;
-        virtual long long addUser(std::string_view name, int age) = 0;
-        virtual void deleteUser(int id) = 0;
-        virtual void updateUserAge(std::string_view name, int newAge) = 0;
-        virtual bool isUserExists(std::string_view name) = 0;
-        virtual void printAllUsers() = 0;
-        virtual std::optional<std::pair<std::string, int>> getUserById(int id) = 0;
-
-        virtual void addUsersMassive(const std::vector<std::pair<std::string, int>> &users) = 0;
-        virtual void searchUsersAdvanced(std::string_view partialName, std::function<void(const User &)> callback) = 0;
-        virtual void printUsersPagedName(int pageSize, int pageNumber) = 0;
-        virtual void printUsersPagedAge(int pageSize, int pageNumber) = 0;
+        // Добавить товар
+        virtual long long addProduct(std::string_view name, int quantity) = 0;
+        // Удалить товар
+        virtual void deleteProduct(int id) = 0;
+        // Отметить куплено/не куплено
+        virtual void markAsBought(int id, bool isBought) = 0;
+        // Показать весь список
+        virtual void printAllProducts() = 0;
+        // Найти товар по ID
+        virtual std::optional<Product> getProductById(int id) = 0;
     };
 
     class Database : public IDatabase
@@ -60,28 +62,30 @@ namespace DataCore
         SQLiteConnection DB;
         char *errorMessage = nullptr;
 
-    protected:
-        explicit Database(std::string_view value = "example.db");
+    protected: // доступно только внутри этого класса и его наследников
+        explicit Database(std::string_view value = "shopping.db");
 
     public:
-        ~Database() override = default;
+        ~Database() override = default; //override говорит компилятору: «Проверь, есть ли деструктор в родителе»
 
         Database(const Database &) = delete;
         Database &operator=(const Database &) = delete;
 
-        static Database &GetInstance(std::string_view value = "example.db");
+        static Database &GetInstance(std::string_view value = "shopping.db"); //static = эта ф-ия принадлежит самому классу, а не какому-то объекту. Её можно вызвать так: Database::GetInstance()
 
-        void createSQLTabble() override;
-        long long addUser(std::string_view name, int age) override;
-        void deleteUser(int id) override;
-        void updateUserAge(std::string_view name, int newAge) override;
-        bool isUserExists(std::string_view name) override;
-        void printAllUsers() override;
-        std::optional<std::pair<std::string, int>> getUserById(int id) override;
-
-        void addUsersMassive(const std::vector<std::pair<std::string, int>> &users) override;
-        void searchUsersAdvanced(std::string_view partialName, std::function<void(const User &)> callback) override;
-        void printUsersPagedName(int pageSize, int pageNumber) override;
-        void printUsersPagedAge(int pageSize, int pageNumber) override;
+        void createSQLTabble() override; //override — страховка
+        long long addProduct(std::string_view name, int quantity) override;
+        void deleteProduct(int id) override;
+        void markAsBought(int id, bool isBought) override;
+        void printAllProducts() override;
+        std::optional<Product> getProductById(int id) override;
     };
 }
+
+//Вот как мы храним данные(Product).
+//
+//Вот как мы управляем подключением(Connection).
+//
+//Вот что мы обязуемся делать(IDatabase).
+//
+//Вот класс, который это всё будет делать(Database).
