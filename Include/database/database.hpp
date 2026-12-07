@@ -43,7 +43,7 @@ namespace DataCore
         virtual ~IDatabase() = default;
 
         // Создать таблицу при запуске
-        virtual void createSQLTabble() = 0;
+        virtual void createSQLTable() = 0;
         // Добавить товар
         virtual long long addProduct(std::string_view name, int quantity) = 0;
         // Удалить товар
@@ -73,7 +73,7 @@ namespace DataCore
 
         static Database &GetInstance(std::string_view value = "shopping.db"); //static = эта ф-ия принадлежит самому классу, а не какому-то объекту. Её можно вызвать так: Database::GetInstance()
 
-        void createSQLTabble() override; //override — страховка
+        void createSQLTable() override; //override — страховка
         long long addProduct(std::string_view name, int quantity) override;
         void deleteProduct(int id) override;
         void markAsBought(int id, bool isBought) override;

@@ -1,96 +1,78 @@
-#include <algorithm>
+#include <gtest/gtest.h>
+
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
 
 #include <app/console_database.hpp>
 #include <database/database.hpp>
 
 namespace
 {
-
-    DataCore::IDatabase &database()
+    // Функция возвращает подключение к базе данных в оперативной памяти (":memory:").
+    // Это означает, что тесты не создают файлов на диске и не портят реальную базу shopping.db.
+    DataCore::IDatabase& database()
     {
-        static DataCore::IDatabase &instance = DataCore::Database::GetInstance(":memory:");
+        static DataCore::IDatabase& instance = DataCore::Database::GetInstance(":memory:");
         return instance;
     }
 
+    // Класс-фикстура для тестов
     class DatabaseTests : public ::testing::Test
     {
     protected:
+        // SetUpTestSuite вызывается ОДИН раз перед запуском всех тестов в этом блоке
         static void SetUpTestSuite()
         {
-            database().createSQLTabble();
+            database().createSQLTable(); // Создание таблицы (убедитесь, что у вас в коде нет опечатки Tabble)
         }
     };
 
-    TEST_F(DatabaseTests, AddsAndRetrievesUser)
+    // Тест 1: Добавление и получение товара
+    TEST_F(DatabaseTests, AddsAndRetrievesProduct)
     {
-        constexpr std::string_view name = "gtest_add_retrieve";
-        constexpr int age = 37;
+        constexpr std::string_view name = "gtest_add_product";
+        constexpr int quantity = 5;
 
-        const long long id = database().addUser(name, age);
+        const long long id = database().addProduct(name, quantity);
+
+        ASSERT_GT(id, 0); // Проверка, что ID больше нуля
+        const auto product = database().getProductById(static_cast<int>(id));
+
+        ASSERT_TRUE(product.has_value()); // Проверка, что товар найден
+        EXPECT_EQ(product->name, name);   // Проверка имени
+        EXPECT_EQ(product->quantity, quantity); // Проверка количества
+        EXPECT_FALSE(product->is_bought); // По умолчанию товар не куплен
+    }
+
+    // Тест 2: Обновление статуса товара (куплено/не куплено)
+    TEST_F(DatabaseTests, UpdatesProductStatus)
+    {
+        constexpr std::string_view name = "gtest_status_update";
+        const long long id = database().addProduct(name, 1);
 
         ASSERT_GT(id, 0);
-        const auto user = database().getUserById(static_cast<int>(id));
-        ASSERT_TRUE(user.has_value());
-        EXPECT_EQ(user->first, name);
-        EXPECT_EQ(user->second, age);
-        EXPECT_TRUE(database().isUserExists(name));
+        database().markAsBought(static_cast<int>(id), true);
+
+        const auto product = database().getProductById(static_cast<int>(id));
+        ASSERT_TRUE(product.has_value());
+        EXPECT_TRUE(product->is_bought); // Проверка, что статус изменился на "куплено"
     }
 
-    TEST_F(DatabaseTests, UpdatesUserAge)
+    // Тест 3: Удаление товара
+    TEST_F(DatabaseTests, DeletesProduct)
     {
-        constexpr std::string_view name = "gtest_update";
-        const long long id = database().addUser(name, 24);
+        constexpr std::string_view name = "gtest_delete_product";
+        const long long id = database().addProduct(name, 2);
 
         ASSERT_GT(id, 0);
-        database().updateUserAge(name, 25);
+        database().deleteProduct(static_cast<int>(id));
 
-        const auto user = database().getUserById(static_cast<int>(id));
-        ASSERT_TRUE(user.has_value());
-        EXPECT_EQ(user->second, 25);
+        // Проверяем, что после удаления товар не находится
+        EXPECT_FALSE(database().getProductById(static_cast<int>(id)).has_value());
     }
 
-    TEST_F(DatabaseTests, DeletesUser)
-    {
-        constexpr std::string_view name = "gtest_delete";
-        const long long id = database().addUser(name, 19);
-
-        ASSERT_GT(id, 0);
-        database().deleteUser(static_cast<int>(id));
-
-        EXPECT_FALSE(database().isUserExists(name));
-        EXPECT_FALSE(database().getUserById(static_cast<int>(id)).has_value());
-    }
-
-    TEST_F(DatabaseTests, AddsUsersInBulkAndSearchesByPartialName)
-    {
-        const std::vector<std::pair<std::string, int>> users = {
-            {"gtest_bulk_alex", 28},
-            {"gtest_bulk_sam", 31}};
-
-        database().addUsersMassive(users);
-
-        std::vector<DataCore::User> foundUsers;
-        database().searchUsersAdvanced("gtest_bulk_", [&foundUsers](const DataCore::User &user)
-                                       { foundUsers.push_back(user); });
-
-        ASSERT_EQ(foundUsers.size(), users.size());
-        for (const auto &expected : users)
-        {
-            const auto found = std::find_if(foundUsers.begin(), foundUsers.end(), [&expected](const DataCore::User &user)
-                                            { return user.name == expected.first; });
-            ASSERT_NE(found, foundUsers.end());
-            EXPECT_EQ(found->age, expected.second);
-        }
-    }
-
+    // Тест 4: Проверка парсера команд (без учета регистра)
     TEST_F(DatabaseTests, ParsesCommandsCaseInsensitively)
     {
         const CommandParser parser;
@@ -98,17 +80,23 @@ namespace
         EXPECT_EQ(parser.parse("add"), Command::Add);
         EXPECT_EQ(parser.parse("ADD"), Command::Add);
         EXPECT_EQ(parser.parse("2"), Command::Add);
+        EXPECT_EQ(parser.parse("printproducts"), Command::PrintProducts);
         EXPECT_EQ(parser.parse("not-a-command"), Command::Unknown);
     }
 
+    // Тест 5: Проверка внедрения потоков ввода/вывода в консоль
     TEST_F(DatabaseTests, ConsoleInputCanBeInjected)
     {
+        // Имитируем ввод пользователя (как будто он написал "ADD")
         std::istringstream input("ADD");
         std::ostringstream output;
+
         ConsoleIO console(input, output);
 
         EXPECT_EQ(console.readCommand(), "ADD");
-        EXPECT_NE(output.str().find("Input command request"), std::string::npos);
+
+        // Проверяем, что в поток вывода попал текст с приглашением ко вводу
+        EXPECT_NE(output.str().find("Введите команду"), std::string::npos);
     }
 
-}
+} // namespace

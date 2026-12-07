@@ -86,7 +86,7 @@ void DatabaseCommandHandler::execute(Command command, DataCore::IDatabase& db, C
     switch (command)
     {
     case Command::CreateTable:
-        db.createSQLTabble(); // Обратите внимание: с двумя 'b' (как в вашем .hpp)
+        db.createSQLTable(); // Обратите внимание: с двумя 'b' (как в вашем .hpp)
         break;
 
     case Command::Add:

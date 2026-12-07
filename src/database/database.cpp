@@ -40,7 +40,7 @@ DataCore::Database &DataCore::Database::GetInstance(std::string_view value)
     return instance;
 }
 
-void DataCore::Database::createSQLTabble()
+void DataCore::Database::createSQLTable()
 {
     std::string sql = "CREATE TABLE IF NOT EXISTS PRODUCTS("
                       "ID INTEGER PRIMARY KEY AUTOINCREMENT, "
