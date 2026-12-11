@@ -33,6 +33,7 @@ namespace
         {"markbought", Command::MarkBought},   {"4", Command::MarkBought},
         {"printproducts", Command::PrintProducts}, {"5", Command::PrintProducts},
         {"getproduct", Command::GetProduct},   {"6", Command::GetProduct},
+        {"clearproducts", Command::ClearProducts}, {"7", Command::ClearProducts},
         {"exit", Command::Exit},               {"-1", Command::Exit}
     };
 } // namespace
@@ -77,6 +78,7 @@ void ConsoleIO::printInstruction()
     writeLine("4.) \033[31m\"markbought\"\033[0m  или \033[31m\"4\"\033[0m - Отметить куплено/не куплено");
     writeLine("5.) \033[31m\"printproducts\"\033[0m или \033[31m\"5\"\033[0m - Показать весь список");
     writeLine("6.) \033[31m\"getproduct\"\033[0m  или \033[31m\"6\"\033[0m - Найти товар по ID");
+    writeLine("7.) \033[31m\"clearproducts\"\033[0m  или \033[31m\"7\"\033[0m - Очистить список покупок");
     writeLine("-1.) \033[31m\"exit\"\033[0m       или \033[31m\"-1\"\033[0m - Выйти из программы");
     writeLine("\033[32m**********************************************************\033[0m");
 }
@@ -135,6 +137,21 @@ void DatabaseCommandHandler::execute(Command command, DataCore::IDatabase& db, C
         {
             console.writeLine("\033[31m[Ошибка] Товар с ID \033[0m", id, " не найден.");
         }
+        break;
+    }
+
+    case Command::ClearProducts:
+    {
+        const auto answer = console.readValue<std::string>(
+            "Удалить все товары? Введите yes для подтверждения: ", "");
+
+        if (answer != "yes") {
+            console.writeLine("Очистка отменена.");
+            break;
+        }
+
+        const int removed = db.clearProducts();
+        console.writeLine("Удалено товаров: ", removed);
         break;
     }
 

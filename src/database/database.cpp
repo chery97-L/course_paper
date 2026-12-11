@@ -100,6 +100,15 @@ long long DataCore::Database::addProduct(std::string_view name, int quantity)
     return newId;
 }
 
+//Удаление списка покупок
+int DataCore::Database::clearProducts() {
+    if (sqlite3_exec(DB, "DELETE FROM PRODUCTS;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+        throw ExceptDataBase(std::string("Couldn't delete list of products: ") +
+            sqlite3_errmsg(DB));
+    }
+    return sqlite3_changes(DB);
+}
+
 //Удаление товара
 void DataCore::Database::deleteProduct(int id)
 {

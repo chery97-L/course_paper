@@ -48,6 +48,8 @@ namespace DataCore
         virtual long long addProduct(std::string_view name, int quantity) = 0;
         // Удалить товар
         virtual void deleteProduct(int id) = 0;
+        // Удалить весь список
+        virtual int clearProducts() = 0;
         // Отметить куплено/не куплено
         virtual void markAsBought(int id, bool isBought) = 0;
         // Показать весь список
@@ -76,6 +78,7 @@ namespace DataCore
         void createSQLTable() override; //override — страховка
         long long addProduct(std::string_view name, int quantity) override;
         void deleteProduct(int id) override;
+        int clearProducts() override;
         void markAsBought(int id, bool isBought) override;
         void printAllProducts() override;
         std::optional<Product> getProductById(int id) override;

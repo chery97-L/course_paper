@@ -21,6 +21,7 @@ enum class Command
     MarkBought,
     PrintProducts,
     GetProduct,
+    ClearProducts,
     Exit = -1,
     Unknown = 100
 };
