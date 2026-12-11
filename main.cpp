@@ -7,6 +7,7 @@ int main()
     try
     {   //Инициализация базы данных (создаст файл shopping.db)
         auto &db = DataCore::Database::GetInstance("shopping.db");
+        db.createSQLTable();
 
         //Создание инструментов интерфейса
         ConsoleIO console;

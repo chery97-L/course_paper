@@ -64,23 +64,40 @@ void DataCore::Database::createSQLTable()
 // Добавление товара
 long long DataCore::Database::addProduct(std::string_view name, int quantity)
 {
-    sqlite3_stmt *stmt;
-    std::string sql = "INSERT INTO PRODUCTS (NAME, QUANTITY) VALUES (?, ?);";
-    long long lastId = -1;
+    const char* sql = "INSERT INTO PRODUCTS (NAME, QUANTITY) VALUES (?, ?);";
+    sqlite3_stmt* stmt = nullptr;
 
-    if (sqlite3_prepare_v2(DB, sql.c_str(), -1, &stmt, nullptr) == SQLITE_OK)
+    if (sqlite3_prepare_v2(DB, sql, -1, &stmt, nullptr) != SQLITE_OK)
     {
-        sqlite3_bind_text(stmt, 1, name.empty() ? "" : name.data(), static_cast<int>(name.size()), SQLITE_TRANSIENT);
-        sqlite3_bind_int(stmt, 2, quantity);
-
-        if (sqlite3_step(stmt) == SQLITE_DONE)
-        {
-            lastId = sqlite3_last_insert_rowid(DB);
-            std::cout << "[Success] Added product with ID: " << lastId << std::endl;
-        }
-        sqlite3_finalize(stmt);
+        throw ExceptDataBase(
+            std::string("Couldn't prepare the product addition: ") +
+            sqlite3_errmsg(DB));
     }
-    return lastId; // Возвращаем ID программе для дальнейшей работы
+
+    int result = sqlite3_bind_text(
+        stmt, 1, name.empty() ? "" : name.data(),
+        static_cast<int>(name.size()), SQLITE_TRANSIENT);
+
+    if (result == SQLITE_OK)
+    {
+        result = sqlite3_bind_int(stmt, 2, quantity);
+    }
+
+    if (result == SQLITE_OK)
+    {
+        result = sqlite3_step(stmt);
+    }
+
+    if (result != SQLITE_DONE)
+    {
+        const std::string error = sqlite3_errmsg(DB);
+        sqlite3_finalize(stmt);
+        throw ExceptDataBase("Couldn't add the product: " + error);
+    }
+
+    const long long newId = sqlite3_last_insert_rowid(DB);
+    sqlite3_finalize(stmt);
+    return newId;
 }
 
 //Удаление товара
