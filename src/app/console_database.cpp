@@ -88,7 +88,7 @@ void DatabaseCommandHandler::execute(Command command, DataCore::IDatabase& db, C
     switch (command)
     {
     case Command::CreateTable:
-        db.createSQLTable(); // Обратите внимание: с двумя 'b' (как в вашем .hpp)
+        db.createSQLTable(); 
         break;
 
     case Command::Add:
@@ -100,7 +100,7 @@ void DatabaseCommandHandler::execute(Command command, DataCore::IDatabase& db, C
         break;
     }
 
-    case Command::Delete: // <--- ВОТ ОН, ВОССТАНОВЛЕННЫЙ БЛОК
+    case Command::Delete: 
     {
         const int id = console.readValue<int>("Введите ID товара для удаления: ", "Ошибка ввода ID");
         db.deleteProduct(id);

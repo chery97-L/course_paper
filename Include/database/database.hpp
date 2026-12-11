@@ -17,7 +17,7 @@ namespace DataCore
         explicit ExceptDataBase(std::string_view message) : std::runtime_error(std::string(message)) {} //конструктор, при создании ошибки
     };
 
-    //открытие и закрытие бд
+    //открытие и закрытие бд (RAII) 
     class SQLiteConnection
     {
     private:
